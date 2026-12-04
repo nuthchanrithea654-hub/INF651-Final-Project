@@ -1,10 +1,12 @@
 # Planora | Event Planning Portal
 
+## Project Overview
+
 Planora is a React event planner for hosts and their guests. A host can design an invitation, publish an event, collect RSVPs, and track preparation tasks. Guests open a shared link and reply without creating an account.
 
 [Open Planora](https://demo-planora.vercel.app) · [GitHub repository](https://github.com/nuthchanrithea654-hub/INF651-Final-Project.git)
 
-## Try the event workflow
+## Features
 
 1. Open Templates and choose one of four invitation designs. In connected mode, sign in to use the organizer workspace.
 2. In the builder, enter the event details and time zone, customize the cover and RSVP settings, and check the live preview. A new-event draft is saved in the browser as you type.
@@ -12,20 +14,42 @@ Planora is a React event planner for hosts and their guests. A host can design a
 4. Reply **Going**, **Maybe**, or **Not Going** and open the RSVP confirmation. Return to Studio to see the response and organizer notification.
 5. Open Calendar to find events by date. In Tasks, add a task to an event, mark it complete, or remove it.
 
-## Run locally
+## Prerequisites
+
+- Git, Node.js **22.12 or later**, and npm.
+- Connected mode requires MongoDB Atlas or a local replica set; browser demo does not.
+
+## Technology Stack
+
+React 19, React Router 7, Vite 6, Express 5, Mongoose/MongoDB, JWT authentication, Cloudinary, Gmail API/Nodemailer, CSS themes, ESLint, Node test runner, Supertest, and Playwright. Dependencies and commands are defined in [package.json](package.json).
+
+## Installation and Setup
 
 Install Node.js **22.12 or later** and npm. From a fresh checkout:
 
 ```bash
-git https://github.com/nuthchanrithea654-hub/INF651-Final-Project.git
-cd demo-planora
+git clone https://github.com/nuthchanrithea654-hub/INF651-Final-Project.git
+cd INF651-Final-Project
 npm ci
 npm run dev
 ```
 
 Open [localhost:5173](http://localhost:5173). If you already have the project, run the last two commands in its root directory.
 
+Alternatively, clone over SSH (with GitHub SSH access configured):
+
+```bash
+git clone git@github.com:nuthchanrithea654-hub/INF651-Final-Project.git
+cd INF651-Final-Project
+npm ci
+npm run dev
+```
+
 **Browser demo.** Leave `VITE_API_BASE_URL` unset or empty. Demo events, tasks, and RSVPs persist in local storage for that browser and origin. To demonstrate an RSVP, open the invitation in another tab in the same browser profile. Use connected mode for guests on other devices.
+
+## Environment Variable Configuration
+
+Private `.env` files are intentionally excluded from GitHub. The committed example files contain placeholders, not usable credentials. Never commit local environment files or place backend secrets in `VITE_` variables (which are public browser configuration).
 
 **Connected mode.** Use MongoDB Atlas or a local MongoDB replica set for transaction support. On first setup, copy the configuration templates. If the destination files already exist, edit them in place.
 
@@ -35,6 +59,27 @@ cp -n server/.env.example server/.env
 ```
 
 Set `VITE_API_BASE_URL=/api` in `.env.local`. In `server/.env`, supply `MONGODB_URI` and two different random secrets of at least 32 characters for `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET`. Set `CLIENT_URL` and `PUBLIC_APP_URL` to `http://localhost:5173`. Keep database and provider credentials in the backend environment.
+
+The backend template selects `EMAIL_PROVIDER=smtp`; copying it unchanged will not start the backend because sender credentials are blank. Either configure SMTP, or select `EMAIL_PROVIDER=resend` and leave both `EMAIL_PROVIDER_API_KEY` and `EMAIL_FROM` empty to run without email. In that mode password recovery is unavailable and RSVP email is not sent.
+
+| Variables | Requirement and purpose |
+| --- | --- |
+| `VITE_API_BASE_URL` | Frontend: empty/unset selects local demo; `/api` selects connected mode through the Vite proxy. Restart Vite after changes. |
+| `DEV_HOST`, `DEV_API_TARGET` | Optional Vite settings; defaults are `127.0.0.1` and `http://127.0.0.1:5050`. |
+| `MONGODB_URI` | Required backend database connection; use Atlas or a replica set for transactions. |
+| `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` | Required, distinct random secrets, each at least 32 characters. Replace example placeholders. |
+| `CLIENT_URL` | Required exact frontend origin for CORS, without path or trailing slash. |
+| `PUBLIC_APP_URL` | Public frontend origin for email links; defaults to CLIENT_URL, explicitly required for SMTP, HTTPS in production. |
+| `PORT`, `NODE_ENV` | Optional; port defaults to 5050. Set NODE_ENV=production on the backend host. |
+| `DEV_CLIENT_ORIGINS` | Optional comma-separated exact additional development origins; must be empty in production. |
+| `TRUSTED_PROXY_CIDRS` | Optional verified ingress IPs/CIDRs; leave blank locally. See proxy guidance below. |
+| `EMAIL_PROVIDER` | Select smtp, gmail-api, or resend (code default); requirements depend on selection. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_APP_PASSWORD`, `EMAIL_FROM` | Required for SMTP: smtp.gmail.com, 465, true, your Gmail address, a 16-letter Google App Password, and a matching sender address. Not a normal Gmail password. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`, `EMAIL_FROM` | Required when gmail-api is selected; server-only OAuth configuration. See Gmail instructions below. |
+| `EMAIL_PROVIDER_API_KEY`, `EMAIL_FROM` | For resend, configure both together or leave both blank to disable email. |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Optional for server startup, required together for cover uploads. Without them uploads return 503. |
+
+## Running Frontend and Backend
 
 Run `npm run server:dev` in one terminal and `npm run dev` in another. Vite forwards requests under `/api` to Express on port 5050. Restart Vite after changing the frontend environment. Browser-demo events stay in their original browser profile. Create an event in connected mode to share it across devices.
 
@@ -56,7 +101,7 @@ Run `npm run server:dev` in one terminal and `npm run dev` in another. Vite forw
 - **Component state and effects.** The builder uses `useState` for form fields, the selected tab, and validation feedback. A `useEffect` saves new-event drafts when the form changes. In connected mode, another effect refreshes organizer data about every 20 seconds and cancels pending work when the user changes or the component unmounts. [Builder hook](src/features/events/hooks/useEventBuilder.js) · [Data provider](src/context/DataProvider.jsx)
 - **Persistence.** Browser-demo data and appearance preferences survive reloads through local storage. Connected mode uses Express and MongoDB for shared event records. RSVP creation, capacity reservation, and organizer notification are recorded together in a transaction. [Local event storage](src/context/EventContext.jsx) · [Appearance preferences](src/hooks/useLocalStorage.js) · [Event API](server/src/routes/events.js)
 
-## Build, test, and deploy
+## Running Tests
 
 | Command | Purpose |
 | --- | --- |
@@ -66,6 +111,26 @@ Run `npm run server:dev` in one terminal and `npm run dev` in another. Vite forw
 | `npm run test:browser` | Run Playwright checks against running development services. See the [development guide](docs/development.md) for browser installation and setup. |
 | `npm run build` | Build the frontend into `dist/`. |
 | `npm run preview` | Serve the production frontend locally on port 4173. |
+
+### Browser test modes and prerequisites
+
+Playwright discovers `tests/browser/` and does not start Vite or Express. Install Chromium once with `npx playwright install chromium` (or set `PLAYWRIGHT_CHANNEL=chrome` for installed Chrome).
+
+For mocked API workflows, start Vite in connected mode in one terminal, then run tests in another:
+
+```bash
+# Terminal 1: no backend credentials needed for intercepted requests
+VITE_API_BASE_URL=/api npm run dev
+# Terminal 2
+npm run test:browser -- tests/browser/builder-workflow.spec.js tests/browser/password-recovery.spec.js
+npm run test:browser
+```
+
+The fixed event ID `507f191e810c19729de860ea` comes from the builder test's mocked POST response, not MongoDB. With VITE_API_BASE_URL unset, DataProvider selects local storage and generates local IDs; no event POST reaches the mock. This explains UUID redirects and a missing mocked publishing-error alert in demo mode. A missing private environment file alone is not the diagnosis: the effective Vite mode matters. Start/restart Vite with the setting above. These assertions are intentional API-mode expectations and have not been weakened.
+
+The full suite also includes a real API health/proxy check: start the configured backend for that check. LAN comparisons require `PLANORA_LAN_URL` and a reachable Vite LAN host (`npm run dev:lan`); without the URL they explicitly skip. `PLANORA_LOCAL_URL` can override the normal local test origin. Mocked workflows do not prove live Gmail delivery or Cloudinary uploads; those require separately configured providers and manual acceptance. An interrupted run does not establish results for remaining tests. Backend/logic tests use isolated configuration and mocked providers, with temporary MongoDB replica sets; no production credentials are required, but a MongoDB binary may need downloading.
+
+## Deployment Information
 
 The repository configures Vercel to serve the frontend and proxy `/api` to the Render backend. Build the frontend with `VITE_API_BASE_URL=/api`, use `npm run build` as the build command, and publish `dist/`. The SPA fallback supports direct links to invitation and organizer routes. [Vercel configuration](vercel.json)
 
@@ -143,3 +208,7 @@ The configured browser path is Vercel's /api rewrite → public Render ingress �
 Leave `TRUSTED_PROXY_CIDRS` blank locally. Before setting it on Render, compare a controlled request via each public path from two known client IPs against ingress telemetry (socket peer and ordered X-Forwarded-For hops only; never log tokens, bodies or full headers). Confirm with the hosting provider which peer IPs/ranges are exclusive to trusted ingress, and that every trusted hop appends its observed peer or overwrites untrusted forwarding data. Configure only those verified addresses/ranges, comma separated. Never use all private networks, shared customer egress ranges or a fixed hop count simply to reach the leftmost entry. If Vercel cannot be reliably distinguished from other tenants, leave its egress untrusted: visitors may share a limiter bucket. Without verified ranges limits still apply by socket peer, potentially grouping many users. Do not rely on per-visitor limits until verified on both paths.
 
 Express ignores Forwarded and discards X-Forwarded-For from untrusted socket peers; otherwise it walks XFF from the nearest proxy to the first untrusted address. Verify the resulting req.ip against the known addresses in private staging telemetry, then remove that telemetry. Recheck if routing changes. Existing per-process limiter quotas remain unchanged.
+
+## Team Contributions
+
+This university group project combines the three teammates’ merged work. Git history records contributions under sophea, Bang-Ze, nuthchanrithea654-hub, and TheaDevOps1 (author identities may include alternate accounts). Consult the repository commit history for attribution; role assignments are not inferred from author names.
