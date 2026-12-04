@@ -31,12 +31,14 @@ export function ThemeProvider({ children }) {
       root.classList.add('theme-transition');
       const transition = document.startViewTransition(() => flushSync(() => setStoredMode(next)));
       active.current = transition;
-      transition.finished.finally(() => {
+      const cleanUpTransition = () => {
         if (active.current === transition) {
           root.classList.remove('theme-transition');
           active.current = null;
         }
-      });
+      };
+
+      void transition.finished.then(cleanUpTransition, cleanUpTransition);
     };
     return { theme, setTheme, mode, setMode, toggleMode: () => setMode(mode === 'dark' ? 'light' : 'dark') };
   }, [theme, setTheme, mode, setStoredMode]);
